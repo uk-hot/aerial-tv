@@ -889,6 +889,17 @@ object SystemProbe {
         if (runCatching { pm.getActivityInfo(MSTAR_SOURCE_LIST, 0) }.getOrNull()?.exported == true &&
             runCatching { context.startActivity(mstarList) }.isSuccess
         ) return true
+        // Sharp's Foxconn/CultraView firmware without com.mstar.tvsetting (LCD_xxSFFOC470A, MStar
+        // mooney, Android 6, issue #1342): the remote's shortcut key (keycode 251) opens
+        // com.sharp.fxc.shortcut's menu, whose input item starts this action (flags 0x10008000) on
+        // com.fxc.settings' SourceActivity: the full panel (HDMI 1-3, DTV, ATV, YPbPr, AV, media).
+        // SOURCE_INFO below is only a one-line banner there. The activity has an intent filter, so
+        // it is exported; `am start` from the shell opens it. Only where it resolves exported.
+        val sharpPanel = Intent(SHARP_TV_INPUT_BUTTON)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (runCatching { pm.resolveActivity(sharpPanel, 0)?.activityInfo }.getOrNull()?.exported == true &&
+            runCatching { context.startActivity(sharpPanel) }.isSuccess
+        ) return true
         // MStar's own TV player keeps a source panel behind a custom action, on firmware that
         // registers no inputs with Android (Sharp LCD_xxSFFOC470A, MStar mooney, Android 6: the
         // reporter opened it with adb, issue #1342). Only an exported one, as `am start` was, and
@@ -909,6 +920,7 @@ object SystemProbe {
 
     private const val MSTAR_SOURCE_INFO = "com.mstar.tv.tvplayer.ui.intent.action.SOURCE_INFO"
     private const val CULTRAVIEW_SIGNAL_SOURCE = "com.cultraview.common.signalsource"
+    private const val SHARP_TV_INPUT_BUTTON = "com.sharp.android.intent.action.TV_INPUT_BUTTON"
     private val LETV_SOURCES = ComponentName("com.stv.signalsourcemanager", "com.stv.signalsourcemanager.MainActivity")
     private val MSTAR_SOURCE_LIST = ComponentName("com.mstar.tvsetting", "com.mstar.tvsetting.hotkey.InputSourceListViewActivity")
     private val FOXCONN_SOURCES = ComponentName("com.mstar.tvsetting", "com.foxconn.etvg.inputsource.FxcInputSourceActitvity")
